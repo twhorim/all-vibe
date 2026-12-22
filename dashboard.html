@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>바이브코딩 연수 참여자 현황판</title>
+<meta name="claude:search" content="바이브코딩 연수 강사가 보는 참여자 확인 대시보드. 학생과 교사를 나누어 접속 인원, 단계별 완료, 도움이 필요한 사람, 과제 제출을 한 화면에서 확인하고, 명단을 붙여넣어 미접속자를 찾는다. 남색 상단과 초록 막대의 관제판 화면이며 처음에는 예시 데이터가 보인다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1c38);--ink:light-dark(#13284d,#e6eff9);--mut:light-dark(#4b5f80,#a9c3e6);--line:light-dark(#d3dfee,#2b4778);--soft:light-dark(#eef4fb,#162c55);--deep:light-dark(#13284d,#081329);--acc:#2a8a44;--stu:light-dark(#2a8a44,#4fb96b);--tea:light-dark(#2f6fc4,#6fa8ee);--warn:light-dark(#b34a10,#ff9d5c);--wbg:light-dark(#fdeee4,#3d2618)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,p{margin:0}h2{font-size:22px;line-height:1.2}
+.wrap{max-width:1280px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.b{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.f{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;width:100%}
+.note{font-size:14px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--deep);color:#e6eff9;padding:22px 0 26px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar h1{font-size:clamp(24px,3vw,34px);line-height:1.1;flex:1 1 9em}
+.top .b{background:#ffffff14;border-color:#ffffff33;color:#e6eff9}
+.top .b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.stat{font-size:15px;color:#a9c3e6;margin-top:8px;display:flex;gap:8px;align-items:center}
+.stat i{width:10px;height:10px;border-radius:50%;background:#f2c14e;flex:none}.stat.ok i{background:#4fd06e}.stat.bad i{background:#ff7d4d}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:22px;border-top:1px solid #ffffff2e}
+.kpi div{padding:16px 16px 0;border-left:1px solid #ffffff2e}.kpi div:first-child{border:0;padding-left:0}
+.kpi b{display:block;font-size:clamp(32px,5vw,56px);line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-weight:600}.kpi small{color:#a9c3e6;font-size:14px}
+.kpi .w b{color:#ffa56b}
+@media(max-width:700px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi div:nth-child(3){border-left:0;padding-left:0}}
+#conn{background:var(--soft);border-bottom:1px solid var(--line);padding:20px 0}
+#conn form{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+#conn label{font-weight:700;font-size:15px}#conn .note{margin-top:10px}
+@media(max-width:700px){#conn form{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top"><div class="wrap">
+<div class="bar"><h1>참여자 현황판</h1>
+<button class="b" id="mask" type="button" aria-pressed="false">이름 가리기</button>
+<button class="b" id="autoB" type="button" aria-pressed="true">자동 새로고침 켜짐</button>
+<button class="b" id="openC" type="button" aria-expanded="false">연결 설정</button>
+<button class="b p" id="load" type="button">새로고침</button></div>
+<p class="stat" id="stat" role="status"><i></i><span id="statT">예시 데이터를 보고 있습니다. 연결 설정에서 실제 연수 기록을 불러오세요.</span></p>
+<div class="kpi"><div><span>접속 인원</span><b id="k1">-</b><small id="k1s"></small></div><div><span>평균 진행률</span><b id="k2">-</b><small id="k2s"></small></div><div><span>과정 완료</span><b id="k3">-</b><small id="k3s"></small></div><div class="w"><span>도움 필요</span><b id="k4">-</b><small>10분 넘게 멈춘 사람</small></div></div>
+</div></header>
+<div id="conn" hidden><div class="wrap">
+<form id="cf"><label>앱스스크립트 웹 앱 주소<input class="f" id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label><label>관리자 코드<input class="f" id="key" type="password" autocomplete="off"></label><button class="b p" type="submit">연결하기</button></form>
+<p class="note">연수 페이지의 API_URL과 같은 주소를 넣습니다. 주소는 이 브라우저에만 저장되고, 관리자 코드는 탭을 닫으면 지워집니다. <button class="b" type="button" id="off">연결 끊고 예시 보기</button></p>
+</div></div>
+
+<style>
+main.wrap{padding-block:28px 56px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg .b[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.duo{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:clamp(24px,4vw,48px);margin-top:26px}
+@media(max-width:900px){.duo{grid-template-columns:minmax(0,1fr)}}
+.st{display:grid;gap:14px;margin-top:16px}
+.st .r{display:grid;grid-template-columns:7em minmax(0,1fr) 4.5em;gap:12px;align-items:center}
+.st .t{height:30px;background:var(--soft);border-radius:6px;display:flex;overflow:hidden}
+.st .t i{display:block;height:100%;transition:width .4s}.st .s{background:var(--stu)}.st .e{background:var(--tea)}
+.st b{font-variant-numeric:tabular-nums;text-align:right}
+.key{display:flex;gap:16px;font-size:14px;color:var(--mut);margin-top:12px;flex-wrap:wrap}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#roster{width:100%;min-height:92px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;margin-top:10px;resize:vertical}
+.miss{margin-top:12px;background:var(--soft);border-radius:12px;padding:14px 16px}.miss p{overflow-wrap:anywhere}.miss .b{margin-top:10px}
+</style>
+<main class="wrap">
+<div class="seg" id="seg" role="group" aria-label="참여자 구분"><button class="b" type="button" data-r="all" aria-pressed="true">전체</button><button class="b" type="button" data-r="s" aria-pressed="false">학생</button><button class="b" type="button" data-r="t" aria-pressed="false">교사</button></div>
+<div class="duo">
+<section><h2>단계별 완료 인원</h2><div class="st" id="stages"></div>
+<p class="key"><span><i style="background:var(--stu)"></i>학생</span><span><i style="background:var(--tea)"></i>교사</span><span>학생의 4·5단계는 도전 과제</span></p></section>
+<section><h2>출석 확인</h2><p class="note" style="margin-top:6px">참여자 이름을 한 줄에 한 명씩 붙여넣으면 아직 접속하지 않은 사람을 찾습니다.</p>
+<textarea id="roster" aria-label="참여자 명단"></textarea><div class="miss" id="miss" aria-live="polite"></div></section>
+</div>
+
+<style>
+.list{margin-top:40px}.tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tools .f{width:auto;flex:1 1 11em;max-width:18em}.tools select.f{flex:0 1 auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:14px;color:var(--mut);padding:8px 10px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.h td{background:var(--wbg)}
+.role{display:inline-block;font-size:13px;font-weight:700;color:var(--tea)}.role.s{color:var(--stu)}
+.pl{display:flex;gap:4px}.pl em{width:30px;height:24px;border-radius:5px;background:var(--soft);border:1px solid var(--line);font:700 13px/22px Pretendard,sans-serif;text-align:center;color:var(--mut)}
+.pl em.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.pl em.half{border:2px solid var(--ink);line-height:20px;color:var(--ink)}
+.pc{font-weight:700;font-variant-numeric:tabular-nums}.late{color:var(--warn);font-weight:700}
+td a{color:var(--ink);font-weight:700;display:inline-block;padding:6px 0}.no{color:var(--mut)}
+.empty{padding:28px 10px;color:var(--mut)}
+@media(max-width:760px){.stack thead{display:none}.stack tr{display:block;padding:12px 10px;border-bottom:1px solid var(--line)}.stack tr.h{background:var(--wbg)}.stack td{display:grid;grid-template-columns:6.5em minmax(0,1fr);border:0;padding:3px 0;background:none!important}.stack td::before{content:attr(data-l);color:var(--mut);font-size:14px}.stack td.empty{display:block}}
+</style>
+<section class="list"><h2>참여자 <span id="cnt"></span></h2>
+<div class="tools"><input class="f" id="q" type="search" placeholder="이름·학교 찾기" aria-label="이름·학교 찾기">
+<select class="f" id="flt" aria-label="보기"><option value="all">모두 보기</option><option value="help">도움 필요</option><option value="done">과정 완료</option><option value="0">1차 과제 미제출</option><option value="1">2차 과제 미제출</option><option value="2">3차 과제 미제출(교사)</option></select>
+<select class="f" id="sort" aria-label="정렬"><option value="help">도움 필요 먼저</option><option value="pct">진행률 낮은 순</option><option value="name">이름순</option><option value="last">최근 활동순</option></select>
+<button class="b" type="button" id="cpN">보이는 이름 복사</button><button class="b" type="button" id="cpT">표 전체 복사</button></div>
+<table class="stack"><thead><tr><th>이름</th><th>구분</th><th>학교</th><th>단계</th><th>진행률</th><th>최근 활동</th><th>1차</th><th>2차</th><th>3차</th></tr></thead><tbody id="tb"></tbody></table>
+<p class="note" style="margin-top:12px">단계 칸: 채워진 칸은 완료, 굵은 테두리는 진행 중입니다. 표 전체 복사는 엑셀이나 구글 시트에 바로 붙여넣을 수 있습니다.</p></section>
+</main>
+<script>
+{
+/* 주소를 매번 입력하기 번거로우면 따옴표 안에 웹 앱 주소를 넣어 두세요. 관리자 코드는 코드에 적지 마세요. */
+const DEFAULT_URL='https://script.google.com/macros/s/AKfycbxcXBt_SmdruBYJURV9AzE4RxQdPLWGHJXCKFHW9Lf6dGCQB69aaEKoQSdxflfQsw5k/exec';
+const HELP_MIN=10,EVERY=15000;
+const STEPS=['1 캔버스','2 PRD','3 GitHub','4 AI 스튜디오','5 Vercel'];
+const NEED={t:[4,3,3,3,3],s:[4,3,3,2,3]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=(s,k)=>{try{return s.getItem(k)||''}catch(e){return ''}},put=(s,k,v)=>{try{s.setItem(k,v)}catch(e){}};
+const L=(()=>{try{return localStorage}catch(e){return null}})(),S=(()=>{try{return sessionStorage}catch(e){return null}})();
+const ago=m=>new Date(Date.now()-m*60000).toISOString();
+const u=(h,n)=>({url:h?`https://example.${h}/${n}`:'',t:ago(20)});
+const mk=(name,school,steps,pct,m,a=0)=>({name,school,steps,pct,last:ago(m),a:[u(a>0?'com':'','app1'),u(a>1?'com':'','app2'),u(a>2?'com':'','app3')]});
+const demo=()=>[
+mk('김하늘','[학생] 1학년',[4,3,3,2,1],100,1,1),mk('이도윤','[학생] 1학년',[4,3,1,0,0],80,2),mk('박서연','[학생] 2학년',[4,3,3,2,3],100,4,2),mk('최지우','[학생] 1학년',[4,1,0,0,0],50,14),mk('정민재','[학생] 2학년',[3,0,0,0,0],30,3),mk('한소율','[학생] 1학년',[4,3,3,0,0],100,6,1),mk('윤태오','[학생] 2학년',[1,0,0,0,0],10,18),
+mk('강은주','[교사] 국어',[4,3,3,3,3],100,2,3),mk('오세훈','[교사] 수학',[4,3,3,1,0],69,1,1),mk('임정아','[교사] 음악',[4,3,2,0,0],56,5),mk('서동현','[교사] 과학',[4,3,3,3,1],88,3,1),mk('배미경','[교사] 보건',[2,0,0,0,0],13,12)];
+let rows=[],live=false,role='all',auto=true,masked=false,timer=null,busy=false;
+const norm=r=>{const raw=String(r.school||''),s=raw.startsWith('[학생]'),R=s?'s':'t';
+const a=(Array.isArray(r.a)?r.a:[{url:r.u2},{url:r.u3},{}]).map(x=>({url:/^https:\/\//.test(x&&x.url||'')?x.url:''}));while(a.length<3)a.push({url:''});
+const st=STEPS.map((_,i)=>Number((r.steps||[])[i])||0),min=(Date.now()-new Date(r.last))/60000,pct=Number(r.pct)||0;
+return {name:String(r.name||''),R,school:raw.replace(/^\[(학생|교사)\]\s*/,''),st,done:st.map((v,i)=>v>=NEED[R][i]),pct,min,a,app:String(r.u1||''),help:pct<100&&min>HELP_MIN}};
+const inRole=()=>rows.filter(x=>role==='all'||x.R===role);
+const when=m=>isNaN(m)?'-':m<1?'방금':m<60?Math.floor(m)+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전';
+const who=(x,i)=>masked?(x.R==='s'?'학생 ':'교사 ')+(i+1):x.name;
+const key=s=>s.replace(/\s/g,'');
+const split=(r,f)=>`학생 ${r.filter(x=>x.R==='s'&&f(x)).length} · 교사 ${r.filter(x=>x.R==='t'&&f(x)).length}`;
+const view=()=>{const q=key($('q').value).toLowerCase(),f=$('flt').value,o=$('sort').value;
+return inRole().filter(x=>(!q||key(x.name+x.school).toLowerCase().includes(q))&&(f==='all'||(f==='help'?x.help:f==='done'?x.pct>=100:!x.a[+f].url&&!(f==='2'&&x.R==='s'))))
+.sort((a,b)=>o==='name'?a.name.localeCompare(b.name,'ko'):o==='last'?a.min-b.min:o==='pct'?a.pct-b.pct:(b.help-a.help)||a.pct-b.pct)};
+const names=()=>$('roster').value.split('\n').map(x=>x.trim()).filter(Boolean);
+const drawMiss=()=>{const n=names(),have=new Set(rows.map(x=>key(x.name))),count={};rows.forEach(x=>{const k=key(x.name);count[k]=(count[k]||0)+1});
+const dup=[...new Set(rows.filter(x=>count[key(x.name)]>1).map(x=>x.name))],miss=n.filter(x=>!have.has(key(x))),known=new Set(n.map(key)),extra=n.length?[...new Set(rows.filter(x=>!known.has(key(x.name))).map(x=>x.name))]:[];
+const list=a=>masked?a.length+'명':a.map(esc).join(', ');
+$('miss').innerHTML=(n.length?`<p><b>${n.length}명 중 ${n.length-miss.length}명 접속</b></p>${miss.length?`<p class="late">미접속: ${list(miss)}</p>`:'<p>모두 접속했습니다.</p>'}${extra.length?`<p class="note">명단에 없는 이름: ${list(extra)}</p>`:''}`:'<p class="note">명단은 이 브라우저에만 저장됩니다.</p>')+(dup.length?`<p class="note">같은 이름으로 두 번 이상 접속: ${list(dup)}</p>`:'')+(miss.length?'<button class="b" type="button" id="cpM">미접속자 복사</button>':'')};
+const draw=()=>{const r=inRole(),n=r.length,avg=a=>a.length?Math.round(a.reduce((s,x)=>s+x.pct,0)/a.length)+'%':'-';
+$('k1').textContent=n;$('k1s').textContent=split(r,()=>true);
+$('k2').textContent=avg(r);$('k2s').textContent=`학생 ${avg(r.filter(x=>x.R==='s'))} · 교사 ${avg(r.filter(x=>x.R==='t'))}`;
+$('k3').textContent=r.filter(x=>x.pct>=100).length;$('k3s').textContent=split(r,x=>x.pct>=100);
+$('k4').textContent=r.filter(x=>x.help).length;
+$('stages').innerHTML=STEPS.map((s,i)=>{const c=R=>r.filter(x=>x.R===R&&x.done[i]).length,a=c('s'),b=c('t'),w=v=>n?v/n*100:0;return `<div class="r"><span>${s}</span><div class="t" role="img" aria-label="학생 ${a}명, 교사 ${b}명 완료"><i class="s" style="width:${w(a)}%"></i><i class="e" style="width:${w(b)}%"></i></div><b>${a+b}/${n}</b></div>`}).join('');
+const v=view();$('cnt').textContent=v.length+'명';
+$('tb').innerHTML=v.length?v.map((x,i)=>`<tr class="${x.help?'h':''}"><td data-l="이름"><b>${esc(who(x,rows.indexOf(x)))}</b></td><td data-l="구분"><span class="role ${x.R}">${x.R==='s'?'학생':'교사'}</span></td><td data-l="학교">${esc(x.school)||'-'}</td><td data-l="단계"><div class="pl">${STEPS.map((s,j)=>`<em class="${x.done[j]?'on':x.st[j]?'half':''}" title="${s} ${x.st[j]}/${NEED[x.R][j]}">${j+1}</em>`).join('')}</div></td><td data-l="진행률" class="pc">${x.pct}%</td><td data-l="최근 활동" class="${x.help?'late':''}">${when(x.min)}</td>${x.a.slice(0,3).map((a,j)=>`<td data-l="${j+1}차 과제">${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">열기</a>`:`<span class="no">${j===2&&x.R==='s'?'해당 없음':j===1&&x.R==='s'?'도전':'미제출'}</span>`}</td>`).join('')}</tr>`).join(''):`<tr><td class="empty" colspan="9">${rows.length?'조건에 맞는 참여자가 없습니다.':'아직 접속한 참여자가 없습니다.'}</td></tr>`;
+drawMiss()};
+const say=(c,t)=>{$('stat').className='stat '+c;$('statT').textContent=t};
+const showDemo=()=>{live=false;rows=demo().map(norm);say('','예시 데이터를 보고 있습니다. 연결 설정에서 실제 연수 기록을 불러오세요.');draw()};
+const panel=on=>{$('conn').hidden=!on;$('openC').setAttribute('aria-expanded',on)};
+const load=async()=>{if(busy)return;const url=$('url').value.trim(),k=$('key').value;
+if(!url||!k){panel(true);(url?$('key'):$('url')).focus();say(live?'bad':'',url?'관리자 코드를 넣어 주세요.':'웹 앱 주소를 넣어 주세요.');return}
+if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){panel(true);say('bad','…/exec 로 끝나는 앱스스크립트 주소인지 확인해 주세요.');return}
+busy=true;if(!live)say('','불러오는 중입니다.');
+try{const j=await (await fetch(url+'?key='+encodeURIComponent(k))).json();
+if(!j.ok){say('bad',j.error||'불러오지 못했습니다.');panel(true);return}
+put(L,'vcd-url',url);put(S,'vcd-key',k);const first=!live;live=true;rows=(j.rows||[]).map(norm);if(first)panel(false);
+say('ok','실제 기록 · 마지막 확인 '+new Date().toLocaleTimeString('ko-KR'));draw()}
+catch(e){say('bad',location.hostname.includes('claude')?'이 미리보기에서는 외부 연결이 막혀 있습니다. GitHub Pages에 올린 주소에서 연결하세요.':(live?'연결이 끊겨 마지막 기록을 보여 줍니다. ':'')+'인터넷 연결, 웹 앱 주소, 배포 권한(모든 사용자)을 확인해 주세요.')}
+finally{busy=false}};
+const copy=(t,b)=>{const o=b.dataset.o||(b.dataset.o=b.textContent),end=m=>{b.textContent=m;setTimeout(()=>b.textContent=o,1500)};try{navigator.clipboard.writeText(t).then(()=>end('복사됨'),()=>end('복사 불가'))}catch(e){end('복사 불가')}};
+const safe=v=>{v=String(v).replace(/[\t\n]/g,' ');return /^[=+\-@]/.test(v)?"'"+v:v};
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;role=b.dataset.r;$('seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+['q','flt','sort'].forEach(i=>$(i).addEventListener('input',draw));
+$('roster').addEventListener('input',()=>{put(L,'vcd-roster',$('roster').value);drawMiss()});
+$('miss').addEventListener('click',e=>{if(e.target.id==='cpM'){const h=new Set(rows.map(x=>key(x.name)));copy(names().filter(x=>!h.has(key(x))).join('\n'),e.target)}});
+$('cpN').addEventListener('click',e=>copy(view().map(x=>x.name).join('\n'),e.target));
+$('cpT').addEventListener('click',e=>copy([['이름','구분','학교',...STEPS,'진행률','캔버스 앱','1차 과제','2차 과제','3차 과제'].join('\t')].concat(rows.map(x=>[x.name,x.R==='s'?'학생':'교사',x.school,...x.done.map((d,i)=>d?'완료':x.st[i]?'진행 중':''),x.pct+'%',x.app,...x.a.slice(0,3).map(a=>a.url)].map(safe).join('\t'))).join('\n'),e.target));
+$('mask').addEventListener('click',()=>{masked=!masked;$('mask').setAttribute('aria-pressed',masked);$('mask').textContent=masked?'이름 보이기':'이름 가리기';$('roster').hidden=masked;draw()});
+$('autoB').addEventListener('click',()=>{auto=!auto;$('autoB').setAttribute('aria-pressed',auto);$('autoB').textContent='자동 새로고침 '+(auto?'켜짐':'꺼짐')});
+$('openC').addEventListener('click',()=>panel($('conn').hidden));
+$('load').addEventListener('click',load);$('cf').addEventListener('submit',e=>{e.preventDefault();load()});
+$('off').addEventListener('click',()=>{$('key').value='';put(S,'vcd-key','');panel(false);showDemo()});
+$('url').value=get(L,'vcd-url')||DEFAULT_URL;$('key').value=get(S,'vcd-key');$('roster').value=get(L,'vcd-roster');$('roster').placeholder='김하늘\n이도윤\n박서연';
+showDemo();if($('url').value&&$('key').value)load();
+timer=setInterval(()=>{if(auto&&live&&!document.hidden)load()},EVERY);
+}
+</script>
+</body>
+</html>
